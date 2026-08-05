@@ -6,6 +6,7 @@ from app.database import engine, Base
 from app.models import db_user, db_portfolio, db_watchlist, db_otp
 from app.exceptions import AppException, app_exception_handler, global_exception_handler
 from app.routes import health, companies, market, portfolio, currency, watchlist, auth
+from app.utils.logger import logger
 
 from sqlalchemy import text
 
@@ -29,7 +30,28 @@ def ensure_schema_updates():
     except Exception:
         pass
 
+def validate_smtp_configuration():
+    missing_keys = []
+    if not settings.SMTP_HOST.strip():
+        missing_keys.append("SMTP_HOST")
+    if not settings.SMTP_USERNAME.strip():
+        missing_keys.append("SMTP_USERNAME")
+    if not settings.SMTP_PASSWORD.strip():
+        missing_keys.append("SMTP_PASSWORD")
+    if not settings.EMAIL_FROM.strip():
+        missing_keys.append("EMAIL_FROM")
+
+    if missing_keys:
+        logger.warning(
+            f"SMTP configuration incomplete. Missing variables: {', '.join(missing_keys)}. "
+            "OTP emails will be printed to application logs in dev fallback mode. "
+            "Set SMTP_HOST, SMTP_USERNAME, SMTP_PASSWORD, and EMAIL_FROM in production."
+        )
+    else:
+        logger.info(f"Gmail SMTP initialized successfully. Host: {settings.SMTP_HOST}:{settings.SMTP_PORT}")
+
 ensure_schema_updates()
+validate_smtp_configuration()
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
@@ -59,6 +81,7 @@ async def add_security_headers(request: Request, call_next):
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.ALLOWED_ORIGINS,
+    allow_origin_regex=r"https://.*\.vercel\.app|http://localhost:\d+|http://127\.0\.0\.1:\d+",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

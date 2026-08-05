@@ -102,7 +102,13 @@ async def send_otp(req: SendOTPRequest, db: Session = Depends(get_db)):
     create_otp(db, email=normalized_email, code=plain_otp, expires_minutes=5)
 
     # Dispatch OTP email (sends plain 6-digit code via SMTP)
-    send_otp_email(to_email=normalized_email, otp_code=plain_otp)
+    try:
+        send_otp_email(to_email=normalized_email, otp_code=plain_otp)
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Email delivery failed: {str(e)}"
+        )
 
     return SendOTPResponse(
         message="OTP sent successfully",

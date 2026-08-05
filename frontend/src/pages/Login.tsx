@@ -130,14 +130,23 @@ export const Login: React.FC = () => {
     }
 
     setIsSubmitting(true);
+    console.log('[Login] Form submitted - Initiating sendOtp for:', cleanEmail);
     try {
       await sendOtp(cleanEmail);
+      console.log('[Login] sendOtp API call succeeded. Transitioning to 6-box OTP input step.');
       setStep('otp');
       setCountdown(60);
       setOtpDigits(['', '', '', '', '', '']);
       setSuccessMsg(`We sent a 6-digit verification code to ${cleanEmail}`);
     } catch (err: any) {
-      setError(err.response?.data?.detail || 'Failed to send OTP code. Please try again.');
+      console.error('[Login] sendOtp API call failed:', err);
+      const serverDetail = err.response?.data?.detail;
+      const networkMsg = err.message;
+      if (networkMsg && networkMsg.includes('Network Error')) {
+        setError('Unable to connect to backend server. Please check backend CORS and API URL settings.');
+      } else {
+        setError(serverDetail || networkMsg || 'Failed to send OTP code. Please try again.');
+      }
     } finally {
       setIsSubmitting(false);
     }
