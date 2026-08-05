@@ -60,7 +60,15 @@ app = FastAPI(
     openapi_url=f"{settings.API_V1_STR}/openapi.json",
     docs_url=f"{settings.API_V1_STR}/docs"
 )
+import socket
 
+@app.get("/smtp-test")
+def smtp_test():
+    try:
+        ip = socket.gethostbyname("smtp.gmail.com")
+        return {"status": "OK", "resolved_ip": ip}
+    except Exception as e:
+        return {"status": "FAILED", "error": str(e)}
 # Trusted Host Protection
 app.add_middleware(
     TrustedHostMiddleware,
