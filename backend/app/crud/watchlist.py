@@ -2,29 +2,29 @@ from typing import List
 from sqlalchemy.orm import Session
 from app.models.db_watchlist import DBWatchlist
 
-def get_watchlist_symbols(db: Session) -> List[str]:
-    if db.query(DBWatchlist).count() == 0:
-        # Seed default watchlist tickers
-        defaults = ["AAPL", "NVDA", "MSFT", "GOOGL", "AMZN"]
-        for sym in defaults:
-            db.add(DBWatchlist(symbol=sym))
-        db.commit()
-    items = db.query(DBWatchlist).all()
+def get_user_watchlist_symbols(db: Session, user_id: int) -> List[str]:
+    items = db.query(DBWatchlist).filter(DBWatchlist.user_id == user_id).all()
     return [i.symbol for i in items]
 
-def add_watchlist_symbol(db: Session, symbol: str) -> bool:
+def add_user_watchlist_symbol(db: Session, user_id: int, symbol: str) -> bool:
     clean_sym = symbol.upper()
-    existing = db.query(DBWatchlist).filter(DBWatchlist.symbol == clean_sym).first()
+    existing = db.query(DBWatchlist).filter(
+        DBWatchlist.user_id == user_id,
+        DBWatchlist.symbol == clean_sym
+    ).first()
     if existing:
         return True
-    db_obj = DBWatchlist(symbol=clean_sym)
+    db_obj = DBWatchlist(user_id=user_id, symbol=clean_sym)
     db.add(db_obj)
     db.commit()
     return True
 
-def remove_watchlist_symbol(db: Session, symbol: str) -> bool:
+def remove_user_watchlist_symbol(db: Session, user_id: int, symbol: str) -> bool:
     clean_sym = symbol.upper()
-    existing = db.query(DBWatchlist).filter(DBWatchlist.symbol == clean_sym).first()
+    existing = db.query(DBWatchlist).filter(
+        DBWatchlist.user_id == user_id,
+        DBWatchlist.symbol == clean_sym
+    ).first()
     if not existing:
         return False
     db.delete(existing)

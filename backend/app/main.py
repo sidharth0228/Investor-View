@@ -3,11 +3,33 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from app.config import settings
 from app.database import engine, Base
+from app.models import db_user, db_portfolio, db_watchlist, db_otp
 from app.exceptions import AppException, app_exception_handler, global_exception_handler
-from app.routes import health, companies, market, portfolio, currency, watchlist
+from app.routes import health, companies, market, portfolio, currency, watchlist, auth
+
+from sqlalchemy import text
 
 # Automatically initialize database tables on startup
 Base.metadata.create_all(bind=engine)
+
+def ensure_schema_updates():
+    try:
+        with engine.connect() as conn:
+            # Safely check existing columns on users table
+            result = conn.execute(text("PRAGMA table_info(users)")).fetchall()
+            existing_cols = [row[1] for row in result]
+            if existing_cols:
+                if "google_id" not in existing_cols:
+                    conn.execute(text("ALTER TABLE users ADD COLUMN google_id VARCHAR"))
+                if "auth_provider" not in existing_cols:
+                    conn.execute(text("ALTER TABLE users ADD COLUMN auth_provider VARCHAR DEFAULT 'otp'"))
+                if "profile_picture" not in existing_cols:
+                    conn.execute(text("ALTER TABLE users ADD COLUMN profile_picture VARCHAR"))
+                conn.commit()
+    except Exception:
+        pass
+
+ensure_schema_updates()
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
@@ -49,6 +71,7 @@ app.add_exception_handler(Exception, global_exception_handler)
 # Register API v1 Routers
 api_v1_router = APIRouter(prefix=settings.API_V1_STR)
 api_v1_router.include_router(health.router)
+api_v1_router.include_router(auth.router)
 api_v1_router.include_router(companies.router)
 api_v1_router.include_router(market.router)
 api_v1_router.include_router(portfolio.router)

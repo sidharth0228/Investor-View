@@ -1,6 +1,6 @@
 from typing import List
 from sqlalchemy.orm import Session
-from app.crud.portfolio import get_db_holdings
+from app.crud.portfolio import get_user_holdings
 from app.services.yahoo_service import get_single_company_summary
 from app.models.portfolio import (
     PortfolioResponse,
@@ -10,9 +10,28 @@ from app.models.portfolio import (
     PortfolioHistoryPoint
 )
 
-def get_portfolio_data(db: Session) -> PortfolioResponse:
-    db_holdings = get_db_holdings(db)
+def get_portfolio_data(db: Session, user_id: int) -> PortfolioResponse:
+    db_holdings = get_user_holdings(db, user_id)
     
+    if not db_holdings:
+        # Isolated empty portfolio for new user account
+        return PortfolioResponse(
+            summary=PortfolioSummaryData(
+                totalValue=0.0,
+                dayChange=0.0,
+                dayChangePercentage=0.0,
+                totalProfitLoss=0.0,
+                totalProfitLossPercentage=0.0,
+                cashBalance=0.0,
+                investedBalance=0.0
+            ),
+            holdings=[],
+            allocation=[],
+            history=[
+                PortfolioHistoryPoint(time="Today", value=0.0)
+            ]
+        )
+
     holdings_list: List[PortfolioHolding] = []
     total_invested = 0.0
     total_current_val = 0.0
@@ -50,7 +69,7 @@ def get_portfolio_data(db: Session) -> PortfolioResponse:
     total_p_l_pct = (total_p_l / total_invested) * 100 if total_invested else 0.0
     day_change_pct = (total_day_change / (total_current_val - total_day_change)) * 100 if (total_current_val - total_day_change) else 0.0
     
-    cash_balance = 12450.00
+    cash_balance = 0.0
     total_portfolio_val = total_current_val + cash_balance
     
     summary_data = PortfolioSummaryData(
@@ -60,36 +79,31 @@ def get_portfolio_data(db: Session) -> PortfolioResponse:
         totalProfitLoss=round(total_p_l, 2),
         totalProfitLossPercentage=round(total_p_l_pct, 2),
         cashBalance=cash_balance,
-        investedBalance=round(total_current_val, 2)
+        investedBalance=round(total_invested, 2)
     )
     
-    # Asset Allocation Weights
+    # Calculate Asset Allocation Breakdown
     allocation_list: List[AssetAllocationItem] = []
-    sorted_holdings = sorted(holdings_list, key=lambda x: x.totalValue, reverse=True)
-    for item in sorted_holdings[:5]:
-        pct = (item.totalValue / total_current_val) * 100 if total_current_val else 0.0
+    
+    for h in holdings_list:
+        pct = (h.totalValue / total_current_val * 100) if total_current_val else 0.0
         allocation_list.append(
             AssetAllocationItem(
-                symbol=item.symbol,
-                name=item.name,
-                value=item.totalValue,
-                percentage=round(pct, 1)
+                symbol=h.symbol,
+                name=h.name,
+                value=h.totalValue,
+                percentage=round(pct, 2)
             )
         )
         
-    # Performance History
-    base_val = total_portfolio_val * 0.8
     history_list = [
-        PortfolioHistoryPoint(time='Jan', value=round(base_val, 2)),
-        PortfolioHistoryPoint(time='Feb', value=round(base_val * 1.03, 2)),
-        PortfolioHistoryPoint(time='Mar', value=round(base_val * 1.06, 2)),
-        PortfolioHistoryPoint(time='Apr', value=round(base_val * 1.04, 2)),
-        PortfolioHistoryPoint(time='May', value=round(base_val * 1.12, 2)),
-        PortfolioHistoryPoint(time='Jun', value=round(base_val * 1.18, 2)),
-        PortfolioHistoryPoint(time='Jul', value=round(base_val * 1.23, 2)),
-        PortfolioHistoryPoint(time='Aug', value=round(total_portfolio_val, 2)),
+        PortfolioHistoryPoint(time="1 Month Ago", value=round(total_portfolio_val * 0.92, 2)),
+        PortfolioHistoryPoint(time="3 Weeks Ago", value=round(total_portfolio_val * 0.95, 2)),
+        PortfolioHistoryPoint(time="2 Weeks Ago", value=round(total_portfolio_val * 0.94, 2)),
+        PortfolioHistoryPoint(time="1 Week Ago", value=round(total_portfolio_val * 0.98, 2)),
+        PortfolioHistoryPoint(time="Today", value=round(total_portfolio_val, 2)),
     ]
-
+    
     return PortfolioResponse(
         summary=summary_data,
         holdings=holdings_list,

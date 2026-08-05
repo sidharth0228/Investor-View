@@ -2,9 +2,11 @@ import React, { Suspense, lazy } from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Layout } from './components/layout/Layout';
+import { ProtectedRoute } from './components/layout/ProtectedRoute';
 import { LoadingSkeleton } from './components/ui/LoadingSkeleton';
 import { ThemeProvider } from './context/ThemeContext';
 import { CurrencyProvider } from './context/CurrencyContext';
+import { AuthProvider } from './context/AuthContext';
 
 // Route Code-Splitting with React.lazy
 const Dashboard = lazy(() =>
@@ -21,6 +23,12 @@ const Watchlist = lazy(() =>
 );
 const Settings = lazy(() =>
   import('./pages/Settings').then((module) => ({ default: module.Settings }))
+);
+const Login = lazy(() =>
+  import('./pages/Login').then((module) => ({ default: module.Login }))
+);
+const Register = lazy(() =>
+  import('./pages/Register').then((module) => ({ default: module.Register }))
 );
 
 // Optimized QueryClient cache configuration
@@ -52,54 +60,76 @@ export const App: React.FC = () => {
   return (
     <ThemeProvider>
       <CurrencyProvider>
-        <QueryClientProvider client={queryClient}>
-          <Router>
-            <Routes>
-              <Route path="/" element={<Layout />}>
-                <Route
-                  index
-                  element={
-                    <Suspense fallback={<PageSkeleton />}>
-                      <Dashboard />
-                    </Suspense>
-                  }
-                />
-                <Route
-                  path="company/:ticker"
-                  element={
-                    <Suspense fallback={<PageSkeleton />}>
-                      <CompanyAnalysis />
-                    </Suspense>
-                  }
-                />
-                <Route
-                  path="portfolio"
-                  element={
-                    <Suspense fallback={<PageSkeleton />}>
-                      <Portfolio />
-                    </Suspense>
-                  }
-                />
-                <Route
-                  path="watchlist"
-                  element={
-                    <Suspense fallback={<PageSkeleton />}>
-                      <Watchlist />
-                    </Suspense>
-                  }
-                />
-                <Route
-                  path="settings"
-                  element={
-                    <Suspense fallback={<PageSkeleton />}>
-                      <Settings />
-                    </Suspense>
-                  }
-                />
-              </Route>
-            </Routes>
-          </Router>
-        </QueryClientProvider>
+        <AuthProvider>
+          <QueryClientProvider client={queryClient}>
+            <Router>
+              <Routes>
+                <Route path="/" element={<Layout />}>
+                  <Route
+                    index
+                    element={
+                      <Suspense fallback={<PageSkeleton />}>
+                        <Dashboard />
+                      </Suspense>
+                    }
+                  />
+                  <Route
+                    path="login"
+                    element={
+                      <Suspense fallback={<PageSkeleton />}>
+                        <Login />
+                      </Suspense>
+                    }
+                  />
+                  <Route
+                    path="register"
+                    element={
+                      <Suspense fallback={<PageSkeleton />}>
+                        <Register />
+                      </Suspense>
+                    }
+                  />
+                  <Route
+                    path="company/:ticker"
+                    element={
+                      <Suspense fallback={<PageSkeleton />}>
+                        <CompanyAnalysis />
+                      </Suspense>
+                    }
+                  />
+                  <Route
+                    path="portfolio"
+                    element={
+                      <ProtectedRoute>
+                        <Suspense fallback={<PageSkeleton />}>
+                          <Portfolio />
+                        </Suspense>
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="watchlist"
+                    element={
+                      <ProtectedRoute>
+                        <Suspense fallback={<PageSkeleton />}>
+                          <Watchlist />
+                        </Suspense>
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="settings"
+                    element={
+                      <Suspense fallback={<PageSkeleton />}>
+                        <Settings />
+                      </Suspense>
+                    }
+                  />
+                </Route>
+              </Routes>
+            </Router>
+          </QueryClientProvider>
+        </AuthProvider>
       </CurrencyProvider>
     </ThemeProvider>
   );

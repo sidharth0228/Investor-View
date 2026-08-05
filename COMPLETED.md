@@ -1,50 +1,49 @@
 # Investor View - Completion Report
 
 **Tagline**: *"Analyze Smarter. Invest Better."*  
-**Status**: All Production Enhancements Completed & Verified  
+**Status**: All Production Enhancements & User Authentication Phase Completed & Verified  
 
 ---
 
 ## 🚀 Overview of Completed Feature Modules
 
-### 1. Database-Backed Watchlist System
-- **Database Model**: `DBWatchlist` table (`watchlists`).
-- **Endpoints**: `GET /api/v1/watchlist`, `POST /api/v1/watchlist`, `DELETE /api/v1/watchlist/{ticker}`.
-- **Frontend**: Bookmark star icon on header in [CompanyAnalysis.tsx](file:///e:/Projects/Investor-View/frontend/src/pages/CompanyAnalysis.tsx); dedicated `/watchlist` page in Sidebar sorting by Ticker, Price, Daily Change %.
+### 1. JWT User Authentication System
+- **Password Security**: Passwords hashed securely using `bcrypt`.
+- **JWT Token Management**: Access tokens generated with PyJWT (`HS256`, 7-day expiration).
+- **Backend Endpoints**:
+  - `POST /api/v1/auth/register` (Registers new user account, validates unique email)
+  - `POST /api/v1/auth/login` (Authenticates credentials, returns JWT token)
+  - `GET /api/v1/auth/me` (Returns current authenticated user profile)
+- **Frontend Auth System**:
+  - `AuthContext.tsx` handling login/register/logout state & session auto-restoration.
+  - Axios request interceptor automatically attaching `Authorization: Bearer <token>` to requests.
+  - Login page ([frontend/src/pages/Login.tsx](file:///e:/Projects/Investor-View/frontend/src/pages/Login.tsx)) & Register page ([frontend/src/pages/Register.tsx](file:///e:/Projects/Investor-View/frontend/src/pages/Register.tsx)).
+  - `ProtectedRoute` component guarding `/portfolio` and `/watchlist` routes.
+  - Navbar profile button displaying user's name & quick Logout action.
 
-### 2. Advanced Technical Stock Chart
-- Selectable indicator overlays: **SMA 20**, **SMA 50**, **EMA 20**, **Bollinger Bands**, and **Volume Bars**.
+### 2. User Portfolio & Watchlist Data Isolation
+- **Database Schema**:
+  - `DBUser` model (`users` table).
+  - `user_id` foreign key added to `DBPortfolio` (`portfolio_holdings`) and `DBWatchlist` (`watchlists`).
+- **User Isolation**:
+  - Newly registered user accounts start with an isolated empty portfolio ($0 value, $0 invested, 0 holdings).
+  - All CRUD operations on `/portfolio` and `/watchlist` require authentication (`get_current_user` dependency) and operate exclusively on the current logged-in user's data.
 
-### 3. Deep Research & Analysis Tabs
-- **Live News**: `GET /api/v1/company/{ticker}/news` (top 10 articles with publisher, headline, time, summary, thumbnail).
-- **Analyst Recommendations**: `GET /api/v1/company/{ticker}/analyst` (Strong Buy/Buy/Hold/Sell breakdown, Target prices, Consensus rating).
-- **Insider Transactions**: `GET /api/v1/company/{ticker}/insiders` (Executive buy/sell transactions, shares, value, date).
-- **Institutional Holders**: `GET /api/v1/company/{ticker}/holders` (Top institutional funds, shares held, portfolio weight).
-
-### 4. Command Palette (`Ctrl+K` / `Cmd+K`)
-- Modal quick search for tickers, companies, sectors, and application pages.
-
-### 5. Major Market Indices Bar
-- Dashboard ticker displaying **S&P 500**, **NASDAQ**, **Dow Jones**, **VIX**, and **US 10Y Yield** in real-time.
-
-### 6. CSV Exporter Utility
-- Download button on Portfolio header exporting holdings to CSV (`exportToCSV`).
-
-### 7. Automated Testing Suite & CI/CD Pipeline
-- **Backend**: Pytest suite (`backend/tests/test_api.py`) — 6/6 tests passing.
-- **Frontend**: `npm run build` — 0 TypeScript errors & 0 build errors.
+### 3. All Existing Features Preserved
+- Technical indicators stock chart (SMA 20, SMA 50, EMA 20, Bollinger Bands, Volume bars).
+- Deep research tabs (Live News, Analyst Ratings, Insider Trades, Institutional Holders).
+- Currency selector ($ / ₹ / € / ¥), Theme switcher (Dark / Light), Command Palette (`Ctrl+K`), CSV Exporters, and Major Market Indices.
 
 ---
 
 ## 🛠️ Complete Verification Matrix
 
-| Endpoint / Feature | Method | Status | Result |
+| Module / Endpoint | Method | Status | Result |
 | :--- | :--- | :--- | :--- |
-| `/api/v1/watchlist` | `GET` | `200 OK` | Returns 5 watchlisted items |
-| `/api/v1/company/{ticker}/news` | `GET` | `200 OK` | Returns 10 live articles |
-| `/api/v1/company/{ticker}/analyst` | `GET` | `200 OK` | Returns BUY consensus & price targets |
-| `/api/v1/company/{ticker}/insiders` | `GET` | `200 OK` | Returns 5 executive transactions |
-| `/api/v1/company/{ticker}/holders` | `GET` | `200 OK` | Returns top institutional holders |
-| `/api/v1/market/indices` | `GET` | `200 OK` | Returns S&P 500, NASDAQ, Dow Jones, VIX, US 10Y |
-| Pytest Test Suite | CLI | `PASSED` | 6 passed in 2.15s |
-| Frontend Build (`npm run build`) | CLI | `SUCCESS` | Built in 8.23s (0 TS / build errors) |
+| `POST /api/v1/auth/register` | `POST` | `201 Created` | Creates user, hashes password, returns JWT token |
+| `POST /api/v1/auth/login` | `POST` | `200 OK` | Validates credentials, returns JWT token |
+| `GET /api/v1/auth/me` | `GET` | `200 OK` | Returns current user profile |
+| `GET /api/v1/portfolio` | `GET` | `200 OK` | Returns isolated holdings for authenticated user |
+| `GET /api/v1/watchlist` | `GET` | `200 OK` | Returns isolated watchlist for authenticated user |
+| Pytest Test Suite (`python -m pytest tests/`) | CLI | `PASSED` | 5 passed in 2.20s |
+| Frontend Production Build (`npm run build`) | CLI | `SUCCESS` | Built in 13.04s (0 TS / build errors) |

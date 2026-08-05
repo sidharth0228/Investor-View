@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
 import { SearchInput } from '../ui/SearchInput';
-import { Bell, Sun, Moon, User, TrendingUp, Command } from 'lucide-react';
+import { Bell, Sun, Moon, User, TrendingUp, Command, LogOut } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { mockCompanies } from '../../data/mockCompanies';
 import { useTheme } from '../../context/ThemeContext';
 import { useCurrency, type CurrencyCode } from '../../context/CurrencyContext';
+import { useAuth } from '../../context/AuthContext';
 import { CommandPaletteModal } from './CommandPaletteModal';
 
 export const Navbar: React.FC = () => {
@@ -15,6 +17,14 @@ export const Navbar: React.FC = () => {
 
   const { theme, toggleTheme } = useTheme();
   const { currency, setCurrency } = useCurrency();
+  const { user, isAuthenticated, logout } = useAuth();
+  const queryClient = useQueryClient();
+
+  const handleLogout = () => {
+    logout();
+    queryClient.clear();
+    navigate('/login');
+  };
 
   const filteredCompanies = searchQuery.trim()
     ? mockCompanies.filter(
@@ -135,13 +145,34 @@ export const Navbar: React.FC = () => {
           <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-[#22C55E]" />
         </button>
 
-        {/* User Profile Avatar */}
-        <div
-          className="w-9 h-9 rounded-lg bg-[#171717] border border-[#2A2A2A] flex items-center justify-center text-white cursor-pointer hover:border-[#3E3E3E] transition-colors"
-          onClick={() => navigate('/settings')}
-        >
-          <User className="w-4 h-4" />
-        </div>
+        {/* User Auth Section */}
+        {isAuthenticated ? (
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => navigate('/settings')}
+              className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-[#171717] border border-[#2A2A2A] hover:border-[#3E3E3E] text-white text-xs font-semibold transition-colors cursor-pointer"
+              title="User Settings"
+            >
+              <User className="w-3.5 h-3.5 text-[#22C55E]" />
+              <span className="max-w-[100px] truncate hidden md:inline">{user?.full_name}</span>
+            </button>
+
+            <button
+              onClick={handleLogout}
+              className="p-2 rounded-lg bg-[#EF4444]/10 border border-[#EF4444]/30 hover:bg-[#EF4444]/20 text-[#EF4444] text-xs font-bold transition-colors cursor-pointer"
+              title="Log Out"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        ) : (
+          <button
+            onClick={() => navigate('/login')}
+            className="px-3.5 py-1.5 text-xs font-bold text-black bg-white hover:bg-white/90 rounded-lg transition-colors cursor-pointer"
+          >
+            Sign In
+          </button>
+        )}
       </div>
 
       {/* Command Palette Modal */}
