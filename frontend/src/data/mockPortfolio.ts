@@ -1,0 +1,95 @@
+import type { PortfolioHolding, PortfolioSummaryData } from '../types';
+
+export const mockPortfolioSummary: PortfolioSummaryData = {
+  totalValue: 142850.40,
+  dayChange: 1845.20,
+  dayChangePercentage: 1.31,
+  totalProfitLoss: 28450.40,
+  totalProfitLossPercentage: 24.87,
+  cashBalance: 12450.00,
+  investedBalance: 130400.40,
+};
+
+export const mockHoldings: PortfolioHolding[] = [
+  {
+    symbol: 'AAPL',
+    name: 'Apple Inc.',
+    shares: 120,
+    buyPrice: 175.40,
+    currentPrice: 224.23,
+    profitLoss: 5859.60,
+    profitLossPercentage: 27.84,
+    totalValue: 26907.60,
+  },
+  {
+    symbol: 'NVDA',
+    name: 'NVIDIA Corporation',
+    shares: 180,
+    buyPrice: 78.50,
+    currentPrice: 128.80,
+    profitLoss: 9054.00,
+    profitLossPercentage: 64.08,
+    totalValue: 23184.00,
+  },
+  {
+    symbol: 'MSFT',
+    name: 'Microsoft Corporation',
+    shares: 45,
+    buyPrice: 340.20,
+    currentPrice: 418.50,
+    profitLoss: 3523.50,
+    profitLossPercentage: 23.02,
+    totalValue: 18832.50,
+  },
+  {
+    symbol: 'GOOGL',
+    name: 'Alphabet Inc.',
+    shares: 95,
+    buyPrice: 138.60,
+    currentPrice: 172.50,
+    profitLoss: 3220.50,
+    profitLossPercentage: 24.46,
+    totalValue: 16387.50,
+  },
+  {
+    symbol: 'AMZN',
+    name: 'Amazon.com, Inc.',
+    shares: 80,
+    buyPrice: 145.20,
+    currentPrice: 186.40,
+    profitLoss: 3296.00,
+    profitLossPercentage: 28.37,
+    totalValue: 14912.00,
+  },
+  {
+    symbol: 'META',
+    name: 'Meta Platforms, Inc.',
+    shares: 30,
+    buyPrice: 325.00,
+    currentPrice: 495.20,
+    profitLoss: 5106.00,
+    profitLossPercentage: 52.37,
+    totalValue: 14856.00,
+  },
+  {
+    symbol: 'TSLA',
+    name: 'Tesla, Inc.',
+    shares: 70,
+    buyPrice: 242.00,
+    currentPrice: 219.80,
+    profitLoss: -1554.00,
+    profitLossPercentage: -9.17,
+    totalValue: 15386.00,
+  }
+];
+
+export const mockPortfolioHistory = [
+  { time: 'Jan', value: 114400 },
+  { time: 'Feb', value: 118200 },
+  { time: 'Mar', value: 122500 },
+  { time: 'Apr', value: 120100 },
+  { time: 'May', value: 129400 },
+  { time: 'Jun', value: 135800 },
+  { time: 'Jul', value: 141000 },
+  { time: 'Aug', value: 142850 },
+];

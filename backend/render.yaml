@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: investor-view-backend
+    env: python
+    region: oregon
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: API_V1_STR
+        value: /api/v1
+      - key: PROJECT_NAME
+        value: Investor View API
+      - key: ALLOWED_ORIGINS
+        value: https://investor-view.vercel.app,http://localhost:5173,http://127.0.0.1:5173
