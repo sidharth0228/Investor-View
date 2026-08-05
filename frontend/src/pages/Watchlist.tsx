@@ -7,7 +7,7 @@ import { LoadingSkeleton } from '../components/ui/LoadingSkeleton';
 import { ErrorState } from '../components/ui/ErrorState';
 import { apiClient } from '../services/api';
 import type { CompanyListItem } from '../types/company';
-import { Star, Trash2, ArrowUpDown } from 'lucide-react';
+import { Star, Trash2, ArrowUpDown, Search } from 'lucide-react';
 import { useCurrency } from '../context/CurrencyContext';
 
 type SortOption = 'price' | 'change' | 'symbol' | 'marketCap';
@@ -57,18 +57,20 @@ export const Watchlist: React.FC = () => {
         </div>
 
         {/* Sort Controls */}
-        <div className="flex items-center gap-2">
-          <ArrowUpDown className="w-4 h-4 text-[#808080]" />
-          <select
-            value={sortBy}
-            onChange={(e) => setSortBy(e.target.value as SortOption)}
-            className="px-3 py-1.5 rounded-lg bg-[#171717] border border-[#2A2A2A] text-xs font-semibold text-white cursor-pointer focus:outline-none focus:border-[#3E3E3E]"
-          >
-            <option value="symbol">Sort by Ticker (A-Z)</option>
-            <option value="price">Sort by Current Price</option>
-            <option value="change">Sort by Daily Change %</option>
-          </select>
-        </div>
+        {watchlist.length > 0 && (
+          <div className="flex items-center gap-2">
+            <ArrowUpDown className="w-4 h-4 text-[#808080]" />
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as SortOption)}
+              className="px-3 py-1.5 rounded-lg bg-[#171717] border border-[#2A2A2A] text-xs font-semibold text-white cursor-pointer focus:outline-none focus:border-[#3E3E3E]"
+            >
+              <option value="symbol">Sort by Ticker (A-Z)</option>
+              <option value="price">Sort by Current Price</option>
+              <option value="change">Sort by Daily Change %</option>
+            </select>
+          </div>
+        )}
       </div>
 
       {isLoading ? (
@@ -80,9 +82,28 @@ export const Watchlist: React.FC = () => {
       ) : isError ? (
         <ErrorState message="Could not load watchlist." onRetry={refetch} />
       ) : sortedWatchlist.length === 0 ? (
-        <div className="py-12 text-center text-xs text-[#808080] bg-[#171717] border border-[#2A2A2A] rounded-xl">
-          Your watchlist is empty. Click the star icon on any company page to bookmark it here.
-        </div>
+        <Card className="p-10 text-center space-y-5 bg-[#171717] border border-[#2A2A2A] my-6">
+          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-[#0A0A0A] border border-[#2A2A2A] text-[#22C55E] mx-auto shadow-inner">
+            <Star className="w-8 h-8 fill-[#22C55E]" />
+          </div>
+
+          <div className="max-w-md mx-auto space-y-1.5">
+            <h3 className="text-xl font-bold text-white tracking-tight">Your watchlist is empty.</h3>
+            <p className="text-xs text-[#808080] leading-relaxed">
+              Explore companies across global markets and click the star icon on any asset page to bookmark it to your watchlist.
+            </p>
+          </div>
+
+          <div className="pt-2">
+            <button
+              onClick={() => navigate('/')}
+              className="inline-flex items-center gap-2 px-5 py-2.5 bg-white text-black font-bold text-sm rounded-lg hover:bg-white/90 transition-all cursor-pointer shadow-md"
+            >
+              <Search className="w-4 h-4" />
+              <span>Browse Markets</span>
+            </button>
+          </div>
+        </Card>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {sortedWatchlist.map((item) => (

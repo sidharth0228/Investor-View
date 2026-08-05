@@ -27,9 +27,6 @@ const Settings = lazy(() =>
 const Login = lazy(() =>
   import('./pages/Login').then((module) => ({ default: module.Login }))
 );
-const Register = lazy(() =>
-  import('./pages/Register').then((module) => ({ default: module.Register }))
-);
 
 // Optimized QueryClient cache configuration
 const queryClient = new QueryClient({
@@ -82,14 +79,6 @@ export const App: React.FC = () => {
                     }
                   />
                   <Route
-                    path="register"
-                    element={
-                      <Suspense fallback={<PageSkeleton />}>
-                        <Register />
-                      </Suspense>
-                    }
-                  />
-                  <Route
                     path="company/:ticker"
                     element={
                       <Suspense fallback={<PageSkeleton />}>
@@ -100,7 +89,7 @@ export const App: React.FC = () => {
                   <Route
                     path="portfolio"
                     element={
-                      <ProtectedRoute>
+                      <ProtectedRoute resourceName="portfolio">
                         <Suspense fallback={<PageSkeleton />}>
                           <Portfolio />
                         </Suspense>
@@ -110,7 +99,7 @@ export const App: React.FC = () => {
                   <Route
                     path="watchlist"
                     element={
-                      <ProtectedRoute>
+                      <ProtectedRoute resourceName="watchlist">
                         <Suspense fallback={<PageSkeleton />}>
                           <Watchlist />
                         </Suspense>

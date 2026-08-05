@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { SearchInput } from '../ui/SearchInput';
-import { Bell, Sun, Moon, User, TrendingUp, Command, LogOut } from 'lucide-react';
+import { Bell, Sun, Moon, TrendingUp, Command, LogOut, Settings as SettingsIcon, ChevronDown, Shield } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { mockCompanies } from '../../data/mockCompanies';
@@ -13,6 +13,9 @@ export const Navbar: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearchFocused, setIsSearchFocused] = useState(false);
   const [isCmdPaletteOpen, setIsCmdPaletteOpen] = useState(false);
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
+  
+  const profileRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
 
   const { theme, toggleTheme } = useTheme();
@@ -20,7 +23,19 @@ export const Navbar: React.FC = () => {
   const { user, isAuthenticated, logout } = useAuth();
   const queryClient = useQueryClient();
 
+  // Close profile dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (profileRef.current && !profileRef.current.contains(e.target as Node)) {
+        setIsProfileOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
   const handleLogout = () => {
+    setIsProfileOpen(false);
     logout();
     queryClient.clear();
     navigate('/login');
@@ -40,12 +55,18 @@ export const Navbar: React.FC = () => {
     setIsSearchFocused(false);
   };
 
+  const getProviderBadge = (provider?: string) => {
+    if (provider === 'google') return 'Google Account';
+    if (provider === 'otp+google') return 'Email + Google';
+    return 'Email OTP';
+  };
+
   return (
     <header className="fixed top-0 left-0 right-0 h-16 bg-[#0A0A0A] border-b border-[#2A2A2A] z-40 px-6 flex items-center justify-between">
       {/* Brand Logo & Tagline */}
       <div className="flex items-center gap-4 cursor-pointer" onClick={() => navigate('/')}>
         <div className="w-10 h-10 rounded-xl bg-[#171717] border border-[#2A2A2A] flex items-center justify-center text-white shadow-sm">
-          <TrendingUp className="w-5 h-5 text-white" />
+          <TrendingUp className="w-5 h-5 text-[#22C55E]" />
         </div>
         <div>
           <span className="text-base font-bold text-white tracking-tight block">
@@ -145,32 +166,76 @@ export const Navbar: React.FC = () => {
           <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-[#22C55E]" />
         </button>
 
-        {/* User Auth Section */}
-        {isAuthenticated ? (
-          <div className="flex items-center gap-2">
+        {/* Authenticated Profile Dropdown OR Unauthenticated Continue Button */}
+        {isAuthenticated && user ? (
+          <div className="relative" ref={profileRef}>
             <button
-              onClick={() => navigate('/settings')}
-              className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-[#171717] border border-[#2A2A2A] hover:border-[#3E3E3E] text-white text-xs font-semibold transition-colors cursor-pointer"
-              title="User Settings"
+              onClick={() => setIsProfileOpen((prev) => !prev)}
+              className="flex items-center gap-2 p-1.5 rounded-xl bg-[#171717] border border-[#2A2A2A] hover:border-[#3E3E3E] text-white transition-all cursor-pointer shadow-sm"
+              title="Account Menu"
             >
-              <User className="w-3.5 h-3.5 text-[#22C55E]" />
-              <span className="max-w-[100px] truncate hidden md:inline">{user?.full_name}</span>
+              {user.profile_picture ? (
+                <img
+                  src={user.profile_picture}
+                  alt={user.full_name || user.email}
+                  className="w-7 h-7 rounded-lg object-cover border border-[#2A2A2A]"
+                />
+              ) : (
+                <div className="w-7 h-7 rounded-lg bg-[#22C55E]/20 border border-[#22C55E]/40 text-[#22C55E] flex items-center justify-center text-xs font-bold uppercase">
+                  {user.email.charAt(0)}
+                </div>
+              )}
+              <span className="text-xs font-semibold max-w-[110px] truncate hidden sm:inline">
+                {user.full_name || user.email.split('@')[0]}
+              </span>
+              <ChevronDown className={`w-3.5 h-3.5 text-[#808080] transition-transform ${isProfileOpen ? 'rotate-180' : ''}`} />
             </button>
 
-            <button
-              onClick={handleLogout}
-              className="p-2 rounded-lg bg-[#EF4444]/10 border border-[#EF4444]/30 hover:bg-[#EF4444]/20 text-[#EF4444] text-xs font-bold transition-colors cursor-pointer"
-              title="Log Out"
-            >
-              <LogOut className="w-3.5 h-3.5" />
-            </button>
+            {/* Profile Dropdown Menu */}
+            {isProfileOpen && (
+              <div className="absolute right-0 mt-2 w-60 bg-[#171717] border border-[#2A2A2A] rounded-xl shadow-2xl overflow-hidden z-50 p-2 space-y-1">
+                {/* User Info Header */}
+                <div className="p-2.5 bg-[#0A0A0A] border border-[#2A2A2A] rounded-lg space-y-1">
+                  <p className="text-xs font-bold text-white truncate">
+                    {user.full_name || 'Investor'}
+                  </p>
+                  <p className="text-[11px] text-[#808080] truncate">{user.email}</p>
+                  <div className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#22C55E]/10 border border-[#22C55E]/30 text-[10px] font-semibold text-[#22C55E] mt-1">
+                    <Shield className="w-2.5 h-2.5" />
+                    <span>{getProviderBadge(user.auth_provider)}</span>
+                  </div>
+                </div>
+
+                {/* Dropdown Options */}
+                <button
+                  onClick={() => {
+                    setIsProfileOpen(false);
+                    navigate('/settings');
+                  }}
+                  className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-white hover:bg-[#2A2A2A] rounded-lg transition-colors cursor-pointer"
+                >
+                  <SettingsIcon className="w-4 h-4 text-[#808080]" />
+                  <span>Settings & Profile</span>
+                </button>
+
+                <div className="border-t border-[#2A2A2A] my-1"></div>
+
+                <button
+                  onClick={handleLogout}
+                  className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-bold text-[#EF4444] hover:bg-[#EF4444]/10 rounded-lg transition-colors cursor-pointer"
+                >
+                  <LogOut className="w-4 h-4" />
+                  <span>Log Out</span>
+                </button>
+              </div>
+            )}
           </div>
         ) : (
           <button
             onClick={() => navigate('/login')}
-            className="px-3.5 py-1.5 text-xs font-bold text-black bg-white hover:bg-white/90 rounded-lg transition-colors cursor-pointer"
+            className="px-4 py-2 text-xs font-bold text-black bg-white hover:bg-white/90 rounded-lg transition-all cursor-pointer shadow-sm"
           >
-            Sign In
+            Continue
           </button>
         )}
       </div>
